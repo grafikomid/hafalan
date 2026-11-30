@@ -11,13 +11,19 @@ $db = $database->getConnection();
 
 // Ambil data pengaturan dari database
 $pengaturan = [];
-try {
-    $query = "SELECT * FROM pengaturan LIMIT 1";
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $pengaturan = $stmt->fetch(PDO::FETCH_ASSOC);
-} catch (Exception $e) {
-    // Jika error, gunakan default
+if ($db) {
+    try {
+        $query = "SELECT * FROM pengaturan LIMIT 1";
+        $stmt = $db->prepare($query);
+        $stmt->execute();
+        $pengaturan = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (Exception $e) {
+        $pengaturan = [];
+    }
+}
+
+if (empty($pengaturan)) {
+    // Jika error atau database belum connect, gunakan default
     $pengaturan = [
         'nama_madrasah' => 'Madrasah Al-Quran',
         'alamat' => 'Jl. Pendidikan No. 123, Kota Madani',
@@ -59,39 +65,41 @@ $stats = [
     'total_juz' => 0
 ];
 
-try {
-    // Total Santri Aktif
-    $query = "SELECT COUNT(*) as total FROM santri WHERE status = 'aktif'";
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $stats['total_santri'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-    
-    // Total Ustadz Aktif
-    $query = "SELECT COUNT(*) as total FROM ustadz WHERE status = 'aktif'";
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $stats['total_ustadz'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-    
-    // Total Setoran
-    $query = "SELECT COUNT(*) as total FROM setoran_hafalan";
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $stats['total_setoran'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-    
-    // Total Juz
-    $query = "SELECT SUM(juz) as total_juz FROM setoran_hafalan WHERE juz IS NOT NULL";
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $stats['total_juz'] = $stmt->fetch(PDO::FETCH_ASSOC)['total_juz'] ?? 0;
-    
-} catch (Exception $e) {
-    // Gunakan default jika error
-    $stats = [
-        'total_santri' => 0,
-        'total_ustadz' => 0,
-        'total_setoran' => 0,
-        'total_juz' => 0
-    ];
+if ($db) {
+    try {
+        // Total Santri Aktif
+        $query = "SELECT COUNT(*) as total FROM santri WHERE status = 'aktif'";
+        $stmt = $db->prepare($query);
+        $stmt->execute();
+        $stats['total_santri'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
+        
+        // Total Ustadz Aktif
+        $query = "SELECT COUNT(*) as total FROM ustadz WHERE status = 'aktif'";
+        $stmt = $db->prepare($query);
+        $stmt->execute();
+        $stats['total_ustadz'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
+        
+        // Total Setoran
+        $query = "SELECT COUNT(*) as total FROM setoran_hafalan";
+        $stmt = $db->prepare($query);
+        $stmt->execute();
+        $stats['total_setoran'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
+        
+        // Total Juz
+        $query = "SELECT SUM(juz) as total_juz FROM setoran_hafalan WHERE juz IS NOT NULL";
+        $stmt = $db->prepare($query);
+        $stmt->execute();
+        $stats['total_juz'] = $stmt->fetch(PDO::FETCH_ASSOC)['total_juz'] ?? 0;
+        
+    } catch (Exception $e) {
+        // Gunakan default jika error
+        $stats = [
+            'total_santri' => 0,
+            'total_ustadz' => 0,
+            'total_setoran' => 0,
+            'total_juz' => 0
+        ];
+    }
 }
 
 // Jika sudah login, redirect ke halaman sesuai role
