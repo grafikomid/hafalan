@@ -19,9 +19,32 @@ class Database {
         $this->conn = null;
         try {
             $dsn = "mysql:host=" . $this->host . ";port=" . $this->port . ";dbname=" . $this->db_name;
-            $this->conn = new PDO($dsn, $this->username, $this->password);
+            $options = [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+            ];
+            // Aktifkan SSL untuk koneksi cloud (seperti TiDB)
+            if ($this->host !== 'localhost' && $this->host !== '127.0.0.1') {
+                $ca_paths = [
+                    '/etc/ssl/certs/ca-certificates.crt', // Standard Linux / Vercel
+                    '/etc/pki/tls/certs/ca-bundle.crt',
+                    'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+                ];
+                $ca_found = null;
+                foreach ($ca_paths as $p) {
+                    if (file_exists($p)) {
+                        $ca_found = $p;
+                        break;
+                    }
+                }
+                if ($ca_found) {
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $ca_found;
+                }
+                if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                }
+            }
+            $this->conn = new PDO($dsn, $this->username, $this->password, $options);
             $this->conn->exec("set names utf8");
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             return $this->conn;
         } catch(PDOException $exception) {
             return false;
